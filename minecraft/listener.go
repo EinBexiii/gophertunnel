@@ -109,6 +109,10 @@ type ListenConfig struct {
 	// TexturePacksRequired specifies if clients that join must accept the texture pack in order for them to
 	// be able to join the server. If they don't accept, they can only leave the server.
 	TexturePacksRequired bool
+	// DisableEducationPacks prevents the built-in Education Edition resource packs from being appended to the
+	// resource pack stack. These packs include vanilla resources such as the particle atlas and may override
+	// equivalent resources from a player's global resource packs.
+	DisableEducationPacks bool
 	// ForceDisableVibrantVisuals specifies if the server should force disable vibrant visuals for all clients.
 	ForceDisableVibrantVisuals bool
 	// FetchResourcePacks determines which resource packs to send to a client based on its identity and client data.
@@ -346,11 +350,12 @@ func oidcVerifier(ctx context.Context) (*oidc.IDTokenVerifier, error) {
 // use the Conn.ReadPacket() and Conn.WritePacket() methods.
 // Accept returns an error if the listener is closed.
 func (listener *Listener) Accept() (net.Conn, error) {
-	conn, ok := <-listener.incoming
-	if !ok {
+	select {
+	case conn := <-listener.incoming:
+		return conn, nil
+	case <-listener.close:
 		return nil, &net.OpError{Op: "accept", Net: "minecraft", Addr: listener.Addr(), Err: net.ErrClosed}
 	}
-	return conn, nil
 }
 
 // Disconnect disconnects a Minecraft Conn passed by first sending a disconnect with the message passed, and
@@ -435,7 +440,6 @@ func (listener *Listener) listen() {
 	}()
 	defer func() {
 		close(listener.close)
-		close(listener.incoming)
 		_ = listener.Close()
 	}()
 	for {
@@ -468,6 +472,7 @@ func (listener *Listener) createConn(netConn net.Conn) {
 
 	conn.packetFunc = listener.cfg.PacketFunc
 	conn.texturePacksRequired = listener.cfg.TexturePacksRequired
+	conn.disableEducationPacks = listener.cfg.DisableEducationPacks
 	conn.forceDisableVibrantVisuals = listener.cfg.ForceDisableVibrantVisuals
 	conn.resourcePacks = packs
 	conn.fetchResourcePacks = listener.cfg.FetchResourcePacks
@@ -536,8 +541,8 @@ func (listener *Listener) handleConn(conn *Conn) {
 			if !loggedInBefore && conn.loggedIn {
 				select {
 				case <-listener.close:
-					// The listener was closed while this one was logged in, so the incoming channel will be
-					// closed. Just return so the connection is closed and cleaned up.
+					// The listener was closed while this one was logged in. Just return so the connection is
+					// closed and cleaned up.
 					return errListenerClosed
 				case listener.incoming <- conn:
 					// The connection was previously not logged in, but was after receiving this packet,

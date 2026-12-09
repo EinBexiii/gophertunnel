@@ -41,6 +41,8 @@ type GameData struct {
 	// BaseGameVersion is the version of the game from which Vanilla features will be used. The exact function
 	// of this field isn't clear.
 	BaseGameVersion string
+	// LevelID is a base64 encoded world ID that is used to identify the world.
+	LevelID string
 	// PlayerPosition is the spawn position of the player in the world. In servers this is often the same as
 	// the world's spawn position found below.
 	PlayerPosition mgl32.Vec3
@@ -74,6 +76,10 @@ type GameData struct {
 	// cannot invite their friends to the Xbox Live multiplayer session they're currently in.
 	// It only applies to worlds and has no effect on external servers.
 	XBLBroadcastMode int32
+	// PlatformBroadcastMode is the mode used to broadcast the joined game across the platform's own
+	// multiplayer service, such as PlayStation Network or Nintendo Switch Online. Servers usually set it to
+	// the same value as XBLBroadcastMode.
+	PlatformBroadcastMode int32
 	// GameRules defines game rules currently active with their respective values. The value of these game
 	// rules may be either 'bool', 'int32' or 'float32'. Some game rules are server side only, and don't
 	// necessarily need to be sent to the client.
@@ -123,8 +129,15 @@ type GameData struct {
 	// such as gophertunnel:example or gophertunnel:custom_property, which can be used by resource packs
 	// to change skins, models, or other player behaviors at runtime.
 	PropertyData map[string]any
+	// ManagedChatEnabled indicates whether Managed Chat is enabled on this server.
+	// When enabled, clients should sign outgoing chat messages using the Chat
+	// service and verify incoming message signatures using the service's public key.
+	ManagedChatEnabled bool
 
 	// Dimensions is a list of dimension definitions sent by the DimensionData packet. This can include overriding
 	// the height of vanilla dimensions or registering new dimensions.
 	Dimensions []protocol.DimensionDefinition
+	// VoxelShapes holds the voxel shape definitions and name-to-ID mappings sent in the VoxelShapes packet
+	// before StartGame.
+	VoxelShapes protocol.VoxelShapes
 }

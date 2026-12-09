@@ -50,155 +50,46 @@ const (
 	EasingTypeOutElastic
 	EasingTypeInOutElastic
 	EasingTypeInverseLerp
+
+	// easingTypeEnd follows the last easing type. Add new ones above it.
+	easingTypeEnd
 )
 
-// easingTypeFromString looks up an easing type from a string and writes the result to x.
-func easingTypeFromString(io IO, x *int32, s string) {
-	switch s {
-	case "linear":
-		*x = EasingTypeLinear
-	case "spring":
-		*x = EasingTypeSpring
-	case "in_quad":
-		*x = EasingTypeInQuad
-	case "out_quad":
-		*x = EasingTypeOutQuad
-	case "in_out_quad":
-		*x = EasingTypeInOutQuad
-	case "in_cubic":
-		*x = EasingTypeInCubic
-	case "out_cubic":
-		*x = EasingTypeOutCubic
-	case "in_out_cubic":
-		*x = EasingTypeInOutCubic
-	case "in_quart":
-		*x = EasingTypeInQuart
-	case "out_quart":
-		*x = EasingTypeOutQuart
-	case "in_out_quart":
-		*x = EasingTypeInOutQuart
-	case "in_quint":
-		*x = EasingTypeInQuint
-	case "out_quint":
-		*x = EasingTypeOutQuint
-	case "in_out_quint":
-		*x = EasingTypeInOutQuint
-	case "in_sine":
-		*x = EasingTypeInSine
-	case "out_sine":
-		*x = EasingTypeOutSine
-	case "in_out_sine":
-		*x = EasingTypeInOutSine
-	case "in_expo":
-		*x = EasingTypeInExpo
-	case "out_expo":
-		*x = EasingTypeOutExpo
-	case "in_out_expo":
-		*x = EasingTypeInOutExpo
-	case "in_circ":
-		*x = EasingTypeInCirc
-	case "out_circ":
-		*x = EasingTypeOutCirc
-	case "in_out_circ":
-		*x = EasingTypeInOutCirc
-	case "in_back":
-		*x = EasingTypeInBack
-	case "out_back":
-		*x = EasingTypeOutBack
-	case "in_out_back":
-		*x = EasingTypeInOutBack
-	case "in_elastic":
-		*x = EasingTypeInElastic
-	case "out_elastic":
-		*x = EasingTypeOutElastic
-	case "in_out_elastic":
-		*x = EasingTypeInOutElastic
-	case "in_bounce":
-		*x = EasingTypeInBounce
-	case "out_bounce":
-		*x = EasingTypeOutBounce
-	case "in_out_bounce":
-		*x = EasingTypeInOutBounce
-	case "inverse_lerp":
-		*x = EasingTypeInverseLerp
-	default:
-		io.InvalidValue(s, "easingType", "unknown easing type")
-	}
-}
-
-// easingTypeToString looks up an easing type constant and returns the string representation.
-func easingTypeToString(x int32) string {
-	switch x {
-	case EasingTypeLinear:
-		return "linear"
-	case EasingTypeSpring:
-		return "spring"
-	case EasingTypeInQuad:
-		return "in_quad"
-	case EasingTypeOutQuad:
-		return "out_quad"
-	case EasingTypeInOutQuad:
-		return "in_out_quad"
-	case EasingTypeInCubic:
-		return "in_cubic"
-	case EasingTypeOutCubic:
-		return "out_cubic"
-	case EasingTypeInOutCubic:
-		return "in_out_cubic"
-	case EasingTypeInQuart:
-		return "in_quart"
-	case EasingTypeOutQuart:
-		return "out_quart"
-	case EasingTypeInOutQuart:
-		return "in_out_quart"
-	case EasingTypeInQuint:
-		return "in_quint"
-	case EasingTypeOutQuint:
-		return "out_quint"
-	case EasingTypeInOutQuint:
-		return "in_out_quint"
-	case EasingTypeInSine:
-		return "in_sine"
-	case EasingTypeOutSine:
-		return "out_sine"
-	case EasingTypeInOutSine:
-		return "in_out_sine"
-	case EasingTypeInExpo:
-		return "in_expo"
-	case EasingTypeOutExpo:
-		return "out_expo"
-	case EasingTypeInOutExpo:
-		return "in_out_expo"
-	case EasingTypeInCirc:
-		return "in_circ"
-	case EasingTypeOutCirc:
-		return "out_circ"
-	case EasingTypeInOutCirc:
-		return "in_out_circ"
-	case EasingTypeInBack:
-		return "in_back"
-	case EasingTypeOutBack:
-		return "out_back"
-	case EasingTypeInOutBack:
-		return "in_out_back"
-	case EasingTypeInElastic:
-		return "in_elastic"
-	case EasingTypeOutElastic:
-		return "out_elastic"
-	case EasingTypeInOutElastic:
-		return "in_out_elastic"
-	case EasingTypeInBounce:
-		return "in_bounce"
-	case EasingTypeOutBounce:
-		return "out_bounce"
-	case EasingTypeInOutBounce:
-		return "in_out_bounce"
-	case EasingTypeInverseLerp:
-		return "inverse_lerp"
-	default:
-		return "unknown"
-	}
-}
+var easingTypes = NewStringEnum[int32]("easing type", 0, easingTypeEnd, []string{
+	EasingTypeLinear:       "linear",
+	EasingTypeSpring:       "spring",
+	EasingTypeInQuad:       "in_quad",
+	EasingTypeOutQuad:      "out_quad",
+	EasingTypeInOutQuad:    "in_out_quad",
+	EasingTypeInCubic:      "in_cubic",
+	EasingTypeOutCubic:     "out_cubic",
+	EasingTypeInOutCubic:   "in_out_cubic",
+	EasingTypeInQuart:      "in_quart",
+	EasingTypeOutQuart:     "out_quart",
+	EasingTypeInOutQuart:   "in_out_quart",
+	EasingTypeInQuint:      "in_quint",
+	EasingTypeOutQuint:     "out_quint",
+	EasingTypeInOutQuint:   "in_out_quint",
+	EasingTypeInSine:       "in_sine",
+	EasingTypeOutSine:      "out_sine",
+	EasingTypeInOutSine:    "in_out_sine",
+	EasingTypeInExpo:       "in_expo",
+	EasingTypeOutExpo:      "out_expo",
+	EasingTypeInOutExpo:    "in_out_expo",
+	EasingTypeInCirc:       "in_circ",
+	EasingTypeOutCirc:      "out_circ",
+	EasingTypeInOutCirc:    "in_out_circ",
+	EasingTypeInBounce:     "in_bounce",
+	EasingTypeOutBounce:    "out_bounce",
+	EasingTypeInOutBounce:  "in_out_bounce",
+	EasingTypeInBack:       "in_back",
+	EasingTypeOutBack:      "out_back",
+	EasingTypeInOutBack:    "in_out_back",
+	EasingTypeInElastic:    "in_elastic",
+	EasingTypeOutElastic:   "out_elastic",
+	EasingTypeInOutElastic: "in_out_elastic",
+	EasingTypeInverseLerp:  "inverse_lerp",
+})
 
 const (
 	SplineTypeCatmullRom = "catmullrom"
@@ -316,11 +207,9 @@ type CameraInstructionFieldOfView struct {
 
 // Marshal encodes/decodes a CameraInstructionFieldOfView.
 func (x *CameraInstructionFieldOfView) Marshal(r IO) {
-	easingType := easingTypeToString(x.EaseType)
 	r.Float32(&x.FieldOfView)
 	r.Float32(&x.EaseTime)
-	r.String(&easingType)
-	easingTypeFromString(r, &x.EaseType, easingType)
+	easingTypes.Marshal(r, &x.EaseType)
 	r.Bool(&x.Clear)
 }
 
@@ -424,7 +313,7 @@ type CameraPresetAimAssist struct {
 	Preset Optional[string]
 	// TargetMode is the mode that the camera should use for detecting targets. This is one of the constants
 	// above.
-	TargetMode Optional[int32]
+	TargetMode Optional[byte]
 	// Angle is the maximum angle around the playes's cursor that the aim assist should check for a target,
 	// if TargetMode is set to protocol.AimAssistTargetModeAngle.
 	Angle Optional[mgl32.Vec2]
@@ -436,7 +325,7 @@ type CameraPresetAimAssist struct {
 // Marshal encodes/decodes a CameraPresetAimAssist.
 func (x *CameraPresetAimAssist) Marshal(r IO) {
 	OptionalFunc(r, &x.Preset, r.String)
-	OptionalFunc(r, &x.TargetMode, r.Int32)
+	OptionalFunc(r, &x.TargetMode, r.Uint8)
 	OptionalFunc(r, &x.Angle, r.Vec2)
 	OptionalFunc(r, &x.Distance, r.Float32)
 }
@@ -557,17 +446,15 @@ type CameraRotationOption struct {
 	Value mgl32.Vec3
 	// Time is the time for this rotation option.
 	Time float32
-	// EaseType is the optional easing function name used to interpolate towards this rotation key frame.
+	// EaseType is the easing function used to interpolate towards this rotation key frame.
 	EaseType int32
 }
 
 // Marshal encodes/decodes a CameraRotationOption.
 func (x *CameraRotationOption) Marshal(r IO) {
-	easingType := easingTypeToString(x.EaseType)
 	r.Vec3(&x.Value)
 	r.Float32(&x.Time)
-	r.String(&easingType)
-	easingTypeFromString(r, &x.EaseType, easingType)
+	easingTypes.Marshal(r, &x.EaseType)
 }
 
 // CameraProgressOption represents a progress keyframe option for camera spline instructions.
@@ -576,46 +463,44 @@ type CameraProgressOption struct {
 	Value float32
 	// Time is the time for this progress option.
 	Time float32
-	// EaseType is the optional easing function name used to interpolate towards this progress key frame.
+	// EaseType is the easing function used to interpolate towards this progress key frame.
 	EaseType int32
 }
 
 // Marshal encodes/decodes a CameraProgressOption.
 func (x *CameraProgressOption) Marshal(r IO) {
-	easingType := easingTypeToString(x.EaseType)
 	r.Float32(&x.Value)
 	r.Float32(&x.Time)
-	r.String(&easingType)
-	easingTypeFromString(r, &x.EaseType, easingType)
+	easingTypes.Marshal(r, &x.EaseType)
 }
 
 // CameraSplineInstruction represents a camera instruction that creates a spline path for the camera to follow.
 type CameraSplineInstruction struct {
 	// TotalTime is the total time for the spline animation.
 	TotalTime float32
-	// SplineType is the optional spline interpolation type.
-	SplineType Optional[uint8]
+	// SplineType is the spline interpolation type.
+	SplineType uint8
 	// Curve is a list of points that define the spline curve.
 	Curve []mgl32.Vec3
 	// ProgressKeyFrames is a list of progress key frames for the spline.
 	ProgressKeyFrames []CameraProgressOption
 	// RotationOptions is a list of rotation options for the spline.
 	RotationOptions []CameraRotationOption
-	// SplineIdentifier is an optional identifier for referencing the spline by name.
-	SplineIdentifier Optional[string]
-	// LoadFromJson optionally determines whether the spline should be loaded from a JSON definition.
-	LoadFromJson Optional[bool]
+	// SplineIdentifier is an identifier for referencing the spline by name. It may be empty.
+	SplineIdentifier string
+	// LoadFromJson specifies if the spline should be loaded from a JSON definition.
+	LoadFromJson bool
 }
 
 // Marshal encodes/decodes a CameraSplineInstruction.
 func (x *CameraSplineInstruction) Marshal(r IO) {
 	r.Float32(&x.TotalTime)
-	OptionalFunc(r, &x.SplineType, r.Uint8)
+	r.Uint8(&x.SplineType)
 	FuncSlice(r, &x.Curve, r.Vec3)
 	Slice(r, &x.ProgressKeyFrames)
 	Slice(r, &x.RotationOptions)
-	OptionalFunc(r, &x.SplineIdentifier, r.String)
-	OptionalFunc(r, &x.LoadFromJson, r.Bool)
+	r.String(&x.SplineIdentifier)
+	r.Bool(&x.LoadFromJson)
 }
 
 // CameraSplineDefinition represents a named camera spline definition.
@@ -624,24 +509,66 @@ type CameraSplineDefinition struct {
 	Name string
 	// TotalTime is the total time for the spline animation.
 	TotalTime float32
-	// SplineType is the optional spline interpolation type.
-	SplineType Optional[string]
+	// SplineType is the spline interpolation type. It is one of the SplineType constants.
+	SplineType string
 	// ControlPoints is a list of points that define the spline curve.
 	ControlPoints []mgl32.Vec3
 	// ProgressKeyFrames is a list of progress key frames for the spline.
-	ProgressKeyFrames []CameraProgressOption
+	ProgressKeyFrames []CameraSplineProgressKeyFrame
 	// RotationKeyFrames is a list of rotation key frames for the spline.
-	RotationKeyFrames []CameraRotationOption
+	RotationKeyFrames []CameraSplineRotationKeyFrame
 }
 
 // Marshal encodes/decodes a CameraSplineDefinition.
 func (x *CameraSplineDefinition) Marshal(r IO) {
 	r.String(&x.Name)
 	r.Float32(&x.TotalTime)
-	OptionalFunc(r, &x.SplineType, r.String)
+	r.String(&x.SplineType)
 	FuncSlice(r, &x.ControlPoints, r.Vec3)
 	Slice(r, &x.ProgressKeyFrames)
 	Slice(r, &x.RotationKeyFrames)
+}
+
+// CameraSplineProgressKeyFrame is a progress key frame of a CameraSplineDefinition.
+type CameraSplineProgressKeyFrame struct {
+	// Value is the progress value, between 0 and 1.
+	Value float32
+	// Time is the time of this key frame in seconds.
+	Time float32
+	// EaseType is the easing function used to interpolate towards this key frame, if any.
+	EaseType Optional[int32]
+}
+
+// Marshal encodes/decodes a CameraSplineProgressKeyFrame.
+func (x *CameraSplineProgressKeyFrame) Marshal(r IO) {
+	r.Float32(&x.Value)
+	r.Float32(&x.Time)
+	optionalEasingType(r, &x.EaseType)
+}
+
+// CameraSplineRotationKeyFrame is a rotation key frame of a CameraSplineDefinition.
+type CameraSplineRotationKeyFrame struct {
+	// Value is the rotation value.
+	Value mgl32.Vec3
+	// Time is the time of this key frame in seconds.
+	Time float32
+	// EaseType is the easing function used to interpolate towards this key frame, if any.
+	EaseType Optional[int32]
+}
+
+// Marshal encodes/decodes a CameraSplineRotationKeyFrame.
+func (x *CameraSplineRotationKeyFrame) Marshal(r IO) {
+	r.Vec3(&x.Value)
+	r.Float32(&x.Time)
+	optionalEasingType(r, &x.EaseType)
+}
+
+// optionalEasingType reads/writes an optional easing type, clearing the value when it is absent.
+func optionalEasingType(r IO, x *Optional[int32]) {
+	OptionalFunc(r, x, func(v *int32) { easingTypes.Marshal(r, v) })
+	if !x.set && x.val != 0 {
+		x.val = 0
+	}
 }
 
 // CameraAimAssistActorPriorityData represents priority data for aim assist actor targeting.

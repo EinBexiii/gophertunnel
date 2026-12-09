@@ -72,6 +72,10 @@ var exemptedPacks = []exemptedResourcePack{
 		uuid:    "0fba4063-dba1-4281-9b89-ff9390653530",
 		version: "1.0.0",
 	},
+	{
+		uuid:    "44244b83-63dd-44f1-8371-f3afdec4807f",
+		version: "0.0.1",
+	},
 }
 
 // Conn represents a Minecraft (Bedrock Edition) connection over a specific net.Conn transport layer. Its
@@ -166,6 +170,8 @@ type Conn struct {
 	// texturePacksRequired specifies if clients that join must accept the texture pack in order for them to
 	// be able to join the server. If they don't accept, they can only leave the server.
 	texturePacksRequired bool
+	// disableEducationPacks prevents built-in Education Edition packs from being appended to the resource pack stack.
+	disableEducationPacks bool
 	// forceDisableVibrantVisuals specifies whether the connection is forced to have vibrant visuals disabled.
 	forceDisableVibrantVisuals bool
 	packQueue                  *resourcePackQueue
@@ -770,6 +776,8 @@ func (conn *Conn) handlePacket(pk packet.Packet) error {
 		return conn.handleChunkRadiusUpdated(pk)
 	case *packet.DimensionData:
 		return conn.handleDimensionData(pk)
+	case *packet.VoxelShapes:
+		return conn.handleVoxelShapes(pk)
 	}
 	return nil
 }
@@ -806,6 +814,7 @@ func (conn *Conn) handleRequestNetworkSettings(pk *packet.RequestNetworkSettings
 	if err := conn.WritePacket(&packet.NetworkSettings{
 		CompressionThreshold: uint16(conn.compressionThreshold),
 		CompressionAlgorithm: conn.compression.EncodeCompression(),
+		SCTPRecoveryProfile:  packet.SCTPRecoveryProfileFast,
 	}); err != nil {
 		return fmt.Errorf("send NetworkSettings: %w", err)
 	}
@@ -1037,7 +1046,7 @@ func (conn *Conn) handleResourcePacksInfo(pk *packet.ResourcePacksInfo) error {
 		packsToDownload = append(packsToDownload, id+"_"+pack.Version)
 		conn.packQueue.downloadingPacks[id] = downloadingPack{
 			size:       pack.Size,
-			buf:        bytes.NewBuffer(make([]byte, 0, pack.Size)),
+			buf:        new(bytes.Buffer), // Payload storage grows only as chunks arrive.
 			newFrag:    make(chan packChunk),
 			contentKey: pack.ContentKey,
 			cacheKey:   cacheKey,
@@ -1085,7 +1094,7 @@ func (conn *Conn) handleResourcePackStack(pk *packet.ResourcePackStack) error {
 			return fmt.Errorf("texture pack (UUID=%v, version=%v) not downloaded", pack.UUID, pack.Version)
 		}
 	}
-	conn.expect(packet.IDDimensionData, packet.IDStartGame)
+	conn.expect(packet.IDDimensionData, packet.IDVoxelShapes, packet.IDStartGame)
 	_ = conn.WritePacket(&packet.ResourcePackClientResponse{Response: packet.PackResponseCompleted})
 	return nil
 }
@@ -1147,11 +1156,13 @@ func (conn *Conn) handleResourcePackClientResponse(pk *packet.ResourcePackClient
 			resourcePack := protocol.StackResourcePack{UUID: pack.UUID().String(), Version: pack.Version()}
 			pk.TexturePacks = append(pk.TexturePacks, resourcePack)
 		}
-		for _, exempted := range exemptedPacks {
-			pk.TexturePacks = append(pk.TexturePacks, protocol.StackResourcePack{
-				UUID:    exempted.uuid,
-				Version: exempted.version,
-			})
+		if !conn.disableEducationPacks {
+			for _, exempted := range exemptedPacks {
+				pk.TexturePacks = append(pk.TexturePacks, protocol.StackResourcePack{
+					UUID:    exempted.uuid,
+					Version: exempted.version,
+				})
+			}
 		}
 		if err := conn.WritePacket(pk); err != nil {
 			return fmt.Errorf("send ResourcePackStack: %w", err)
@@ -1180,7 +1191,11 @@ func (conn *Conn) startGame() {
 			"structure_sets": make([]map[string]any, 0),
 		},
 	})
-	_ = conn.WritePacket(&packet.VoxelShapes{})
+	_ = conn.WritePacket(&packet.VoxelShapes{
+		Shapes:           data.VoxelShapes.Shapes,
+		NameMap:          data.VoxelShapes.NameMap,
+		CustomShapeCount: data.VoxelShapes.CustomShapeCount,
+	})
 	_ = conn.WritePacket(&packet.StartGame{
 		Difficulty:                   data.Difficulty,
 		EntityUniqueID:               data.EntityUniqueID,
@@ -1209,11 +1224,13 @@ func (conn *Conn) startGame() {
 		MultiPlayerCorrelationID:     uuid.Must(uuid.NewRandom()).String(),
 		CommandsEnabled:              true,
 		WorldName:                    data.WorldName,
+		LevelID:                      data.LevelID,
 		LANBroadcastEnabled:          true,
 		PlayerMovementSettings:       data.PlayerMovementSettings,
 		WorldGameMode:                data.WorldGameMode,
 		Hardcore:                     data.Hardcore,
 		XBLBroadcastMode:             data.XBLBroadcastMode,
+		PlatformBroadcastMode:        data.PlatformBroadcastMode,
 		ServerAuthoritativeInventory: data.ServerAuthoritativeInventory,
 		PlayerPermissions:            data.PlayerPermissions,
 		Experiments:                  data.Experiments,
@@ -1224,6 +1241,11 @@ func (conn *Conn) startGame() {
 		GameVersion:                  protocol.CurrentVersion,
 		UseBlockNetworkIDHashes:      data.UseBlockNetworkIDHashes,
 		PropertyData:                 data.PropertyData,
+		ServerJoinInformation: protocol.Option(protocol.ServerJoinInformation{
+			ManagedChatJoinInfo: protocol.Option(protocol.ManagedChatJoinInfo{
+				Enabled: data.ManagedChatEnabled,
+			}),
+		}),
 	})
 	_ = conn.WritePacket(&packet.ItemRegistry{Items: data.Items})
 	_ = conn.Flush()
@@ -1430,6 +1452,15 @@ func (conn *Conn) handleDimensionData(pk *packet.DimensionData) error {
 	return nil
 }
 
+func (conn *Conn) handleVoxelShapes(pk *packet.VoxelShapes) error {
+	conn.gameData.VoxelShapes = protocol.VoxelShapes{
+		Shapes:           pk.Shapes,
+		NameMap:          pk.NameMap,
+		CustomShapeCount: pk.CustomShapeCount,
+	}
+	return nil
+}
+
 // handleStartGame handles an incoming StartGame packet. It is the signal that the player has been added to a
 // world, and it obtains most of its dedicated properties.
 func (conn *Conn) handleStartGame(pk *packet.StartGame) error {
@@ -1441,6 +1472,7 @@ func (conn *Conn) handleStartGame(pk *packet.StartGame) error {
 		EntityRuntimeID:              pk.EntityRuntimeID,
 		PlayerGameMode:               pk.PlayerGameMode,
 		BaseGameVersion:              pk.BaseGameVersion,
+		LevelID:                      pk.LevelID,
 		PlayerPosition:               pk.PlayerPosition,
 		Pitch:                        pk.Pitch,
 		Yaw:                          pk.Yaw,
@@ -1461,6 +1493,7 @@ func (conn *Conn) handleStartGame(pk *packet.StartGame) error {
 		WorldGameMode:                pk.WorldGameMode,
 		Hardcore:                     pk.Hardcore,
 		XBLBroadcastMode:             pk.XBLBroadcastMode,
+		PlatformBroadcastMode:        pk.PlatformBroadcastMode,
 		ServerAuthoritativeInventory: pk.ServerAuthoritativeInventory,
 		PlayerPermissions:            pk.PlayerPermissions,
 		ChatRestrictionLevel:         pk.ChatRestrictionLevel,
@@ -1470,6 +1503,12 @@ func (conn *Conn) handleStartGame(pk *packet.StartGame) error {
 		UseBlockNetworkIDHashes:      pk.UseBlockNetworkIDHashes,
 		PropertyData:                 pk.PropertyData,
 		Dimensions:                   conn.gameData.Dimensions,
+		VoxelShapes:                  conn.gameData.VoxelShapes,
+	}
+	if joinInfo, ok := pk.ServerJoinInformation.Value(); ok {
+		if managedChatInfo, ok := joinInfo.ManagedChatJoinInfo.Value(); ok {
+			conn.gameData.ManagedChatEnabled = managedChatInfo.Enabled
+		}
 	}
 	conn.expect(packet.IDItemRegistry)
 	return nil
@@ -1659,7 +1698,12 @@ func (conn *Conn) expect(packetIDs ...uint32) {
 // treating the closed transport as an encoding failure.
 func (conn *Conn) closeTransport(cause error) {
 	conn.cancelFunc(cause)
-	_ = conn.conn.Close()
+	// Closing some transports, such as NetherNet, waits for the peer to acknowledge what was written.
+	if c, ok := conn.conn.(interface{ Abort() error }); ok {
+		_ = c.Abort()
+	} else {
+		_ = conn.conn.Close()
+	}
 	_ = conn.close(cause)
 }
 
